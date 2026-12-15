@@ -1,0 +1,15 @@
+{
+  "originHash" : "b7ca539b35b88b78fcc6b74b9fd24a37a217d43fc9259f2177b4c78844a3cf25",
+  "pins" : [
+    {
+      "identity" : "mkswiftblemodule",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MOKO-iOS-Base-Library/MKSwiftBleModule.git",
+      "state" : {
+        "revision" : "fecd4b109d45bd0bd9a4eeeeec0523b0ac50a979",
+        "version" : "1.1.3"
+      }
+    }
+  ],
+  "version" : 3
+}
