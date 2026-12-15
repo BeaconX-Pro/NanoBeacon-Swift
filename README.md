@@ -1,99 +1,64 @@
-# MK NanoBeacon iOS SDK (Swift)
+# NanoBeacon iOS Software Development Kit Guide (Swift)
 
-Swift SDK and example application for **MOKO NanoBeacon** broadcast beacons.
+* This SDK supports MOKO NanoBeacon broadcast-only devices. Because NanoBeacons do not expose a writable GATT service, the SDK provides **scanning and advertising-frame parsing only** — no connection or configuration API.
 
-This repository contains two parts:
+## Design instructions
 
-| Path | Description |
-| --- | --- |
-| `MKNanoBeaconApp.xcodeproj` / `MKNanoBeaconApp/` | A ready-to-run, debuggable Xcode example app: scanning, advertising frame filter, frame detail list and about page |
-| `SDK/` | A standalone Swift Package that only contains the scanning and advertising-frame parsing code, with no business UI. This is the part delivered to customers |
+* We divide the SDK into two core classes. For ease of understanding, let's take a look at the related classes and the relationships between them.
 
-The SDK is a one-to-one Swift port of the original Objective-C module: advertising frame parsing,
-field offsets, validation rules, UI strings, layouts and image assets are preserved.
-NanoBeacon devices are broadcast-only, therefore the SDK provides scanning only and no connection API.
+`MKNNBCentralManager`: global manager, check the system's Bluetooth status, listen for status changes, and scan for NanoBeacon devices.
 
-- Repository: <https://github.com/BeaconX-Pro/NanoBeacon-Swift>
-- SDK source: `SDK/Sources/MKNanoBeacon`
-- Minimum iOS version: iOS 18.0, Xcode 16 or later
+`MKNNBBaseBeacon`: base advertising model. `MKNNBBaseBeacon.parseAdvData(_:)` decodes one raw advertising packet into one of several concrete models (UID / URL / TLM / SensorInfo / NanoBeaconInfo).
 
-## Requirements
+## Scanning Stage
 
-| Item | Version |
-| --- | --- |
-| iOS | 18.0+ |
-| Xcode | 16.0+ |
-| Swift | 6.0 |
+In this stage, `MKNNBCentralManager` scans and analyses the advertising data of NanoBeacon devices. Each discovered packet is parsed into a beacon list and delivered to the delegate.
 
-## 1. Run the example app
+```swift
+MKNNBCentralManager.shared.delegate = self
 
-1. Open `MKNanoBeaconApp.xcodeproj` in Xcode.
-2. Select the `MKNanoBeaconApp` scheme and any iOS 18+ device.
-3. Bluetooth scanning requires a real device. The app launches on the Simulator, but no beacon can be discovered there.
+func mk_nnb_receiveBeacon(_ beaconList: [MKNNBBaseBeacon]) {
+    // beaconList contains the parsed advertising frames of the scanned device.
+    // You can identify the frame type via beacon.frameType and cast accordingly.
+}
+```
 
-The example app uses Swift Package Manager. All dependencies are resolved automatically on first open:
+# Get Started
 
-| Package | Product | Requirement | Resolved | Used by |
-| --- | --- | --- | --- | --- |
-| [MKBaseSwiftModule](https://github.com/MOKO-iOS-Base-Library/MKBaseSwiftModule.git) | `MKBaseSwiftModule` | 1.1.2+ | 1.1.2 | Example app |
-| [MKSwiftBleModule](https://github.com/MOKO-iOS-Base-Library/MKSwiftBleModule.git) | `MKSwiftBleModule` | 1.1.3+ | 1.1.3 | SDK + example app |
-| [MKSwiftCustomUI](https://github.com/MOKO-iOS-Base-Library/MKSwiftCustomUI.git) | `MKSwiftCustomUI` | 1.0.10+ | 1.0.10 | Example app |
-| [MKSwiftBeaconXCustomUI](https://github.com/MOKO-iOS-Base-Library/MKSwiftBeaconXCustomUI.git) | `MKSwiftBeaconXCustomUI` | 1.0.0+ | 1.1.2 | Example app |
-| [SnapKit](https://github.com/SnapKit/SnapKit.git) | `SnapKit` | 5.6.0+ | 5.7.1 | Example app |
-| [IQKeyboardManager](https://github.com/hackiftekhar/IQKeyboardManager.git) | `IQKeyboardManagerSwift` | 7.0.0+ | 7.2.0 | Example app |
+### Development environment
 
-Transitive dependencies resolved automatically: `Toast-Swift` 5.1.1, `ZIPFoundation` 0.9.21,
-`IQKeyboardCore` 1.0.9, `IQKeyboardNotification` 1.0.7, `IQTextInputViewNotification` 1.0.9.
+* Xcode 16+, Swift 6 strict concurrency enabled;
+* iOS 18, we limit the minimum iOS system version to 18.0;
 
-> The SDK depends on `MKSwiftBleModule` only. All other packages above are used by the example app
-> and are not required by your own app.
+### Import to Project
 
-## 2. Add the SDK to your app
+Add the repository as a Swift Package dependency:
 
-The repository exposes the SDK at its root, so the whole repository can be used as a Swift Package dependency directly.
+```swift
+.package(url: "https://github.com/BeaconX-Pro/NanoBeacon-Swift.git", branch: "main")
+```
 
-### Option A: Xcode
-
-1. Select **File > Add Package Dependencies…**.
-2. Enter the repository URL:
-
-   ```
-   https://github.com/BeaconX-Pro/NanoBeacon-Swift.git
-   ```
-
-3. Add the **MKNanoBeacon** product to your app target.
-
-### Option B: Package.swift
+Then add the SDK product to your target:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/BeaconX-Pro/NanoBeacon-Swift.git", branch: "main")
-],
-targets: [
-    .target(
-        name: "YourApp",
-        dependencies: [
-            .product(name: "MKNanoBeacon", package: "NanoBeacon-Swift")
-        ]
-    )
+    .product(name: "MKNanoBeacon", package: "NanoBeacon-Swift")
 ]
 ```
 
-Pin to a release tag once available:
+Or add it via Xcode: **File → Add Packages…**, enter the URL, then select the **MKNanoBeacon** product.
 
-```swift
-.package(url: "https://github.com/BeaconX-Pro/NanoBeacon-Swift.git", from: "1.0.0")
-```
-
-The SDK has a single external dependency, which Swift Package Manager resolves for you:
+The SDK has a single external dependency, resolved automatically by Swift Package Manager:
 
 ```swift
 .package(url: "https://github.com/MOKO-iOS-Base-Library/MKSwiftBleModule.git", from: "1.1.3")
 ```
 
-### Option C: Source files
+Then import:
 
-Copy `SDK/Sources/MKNanoBeacon` into your project and add `MKSwiftBleModule` through Swift Package Manager as shown above.
+```swift
+import MKNanoBeacon
+```
 
 ### Bluetooth permissions
 
@@ -101,43 +66,65 @@ Add the following keys to your `Info.plist`:
 
 ```xml
 <key>NSBluetoothAlwaysUsageDescription</key>
-<string>Your app needs Bluetooth to communicate with the device.</string>
+<string>Your app needs Bluetooth to discover nearby NanoBeacon devices.</string>
 <key>NSBluetoothPeripheralUsageDescription</key>
-<string>Your app needs Bluetooth to communicate with the device.</string>
+<string>Your app needs Bluetooth to discover nearby NanoBeacon devices.</string>
 ```
 
-## 3. Use the SDK
+## Start Developing
 
-### 3.1 Scan for devices
+### Get sharedInstance of Manager
+
+First of all, the developer should get the sharedInstance of Manager:
 
 ```swift
-import MKNanoBeacon
+let manager = MKNNBCentralManager.shared
+```
 
-MKNNBCentralManager.shared.delegate = self
-MKNNBCentralManager.shared.startScan()
+#### 1. Start scanning to find nearby devices
 
+* 1. Set the scan delegate and implement the related delegate methods:
+
+```swift
+manager.delegate = self
+```
+
+* 2. Start scanning:
+
+```swift
+manager.startScan()
+```
+
+* 3. At the same time, you can stop scanning:
+
+```swift
+manager.stopScan()
+```
+
+The scan delegate `MKNNBCentralManagerScanDelegate` has three methods, all but `mk_nnb_receiveBeacon` are optional:
+
+```swift
 func mk_nnb_receiveBeacon(_ beaconList: [MKNNBBaseBeacon]) {
-    // Parsed advertising frames of one device
+    // Called for every discovered advertising packet.
 }
+func mk_nnb_startScan()    // optional
+func mk_nnb_stopScan()     // optional
 ```
 
-The scan delegate `MKNNBCentralManagerScanDelegate` also reports `mk_nnb_startScan()` and
-`mk_nnb_stopScan()`; both are optional.
+#### 2. Beacon data models
 
-Check the current Bluetooth status before starting a scan:
+`MKNNBBaseBeacon.parseAdvData(_:)` decodes one raw advertising packet. All concrete models inherit `MKNNBBaseBeacon`, which exposes:
 
-```swift
-if MKNNBCentralManager.shared.centralStatus() != .enable {
-    // Bluetooth is not available
-}
-```
+| Field | Type | Description |
+| --- | --- | --- |
+| `deviceName` | `String?` | Local name |
+| `rssi` | `NSNumber?` | Signal strength in dBm |
+| `identifier` | `String?` | UUID of the peripheral |
+| `peripheral` | `CBPeripheral?` | Raw peripheral reference |
+| `advertiseData` | `Data?` | Raw manufacturer data payload |
+| `frameType` | `MKNNBDataFrameType` | Type enum of the frame |
 
-Bluetooth state changes are broadcast through `Notification.Name.mk_nnb_centralManagerStateChanged`.
-
-### 3.2 Advertising frame models
-
-`MKNNBBaseBeacon.parseAdvData(_:)` decodes one advertising packet into one of the following models,
-all of them inherit `MKNNBBaseBeacon` (`deviceName`, `rssi`, `identifier`, `peripheral`, `advertiseData`, `frameType`):
+Concrete models:
 
 | Model | `frameType` | Description |
 | --- | --- | --- |
@@ -145,38 +132,61 @@ all of them inherit `MKNNBBaseBeacon` (`deviceName`, `rssi`, `identifier`, `peri
 | `MKNNBURLBeacon` | `.url` | Eddystone URL frame |
 | `MKNNBTLMBeacon` | `.tlm` | Eddystone TLM frame (battery voltage, temperature, advertising count, uptime) |
 | `MKNNBSensorInfoBeacon` | `.sensorInfo` | Sensor info frame (temperature, humidity, PIR / door / light sensor status) |
-| `MKNNBNanoBeaconInfoBeacon` | `.nanoBeaconInfo` | NanoBeacon info frame (manufacturer `0x0505`, 17 bytes: MAC address, battery, Adv interval, Tx power, sensor status, device name) |
+| `MKNNBNanoBeaconInfoBeacon` | `.nanoBeaconInfo` | NanoBeacon info frame (MAC address, battery, Adv interval, Tx power, sensor status, device name) |
 
-### 3.3 Stop scanning
+Example:
 
 ```swift
-MKNNBCentralManager.shared.stopScan()
+func mk_nnb_receiveBeacon(_ beaconList: [MKNNBBaseBeacon]) {
+    for beacon in beaconList {
+        if let uid = beacon as? MKNNBUIDBeacon {
+            print("UID: \(uid.namespaceID) / \(uid.instanceID)")
+        } else if let url = beacon as? MKNNBURLBeacon {
+            print("URL: \(url.urlString ?? "")")
+        } else if let tlm = beacon as? MKNNBTLMBeacon {
+            print("Voltage: \(tlm.voltage)")
+        } else if let sensor = beacon as? MKNNBSensorInfoBeacon {
+            print("PIR: \(sensor.pirStatus), Hall: \(sensor.hallStatus)")
+        } else if let info = beacon as? MKNNBNanoBeaconInfoBeacon {
+            print("MAC: \(info.macAddress), Battery: \(info.voltage)")
+        }
+    }
+}
 ```
 
-`MKNNBCentralManager.sharedDealloc()` and `MKNNBCentralManager.shared.removeFromCentralList()`
-release the singletons; the second one also removes the manager from the base central manager list.
+#### 3. Get Bluetooth State
 
-## 4. SDK files
+Through the manager, you can get the current Bluetooth state of the mobile phone. If you want to monitor the change of this state, register the following notification:
 
-| File | Responsibility |
-| --- | --- |
-| `MKNNBCentralManager.swift` | Global manager: Bluetooth state, scanning, scan delegate |
-| `MKNNBBaseBeacon.swift` | Advertising models and advertising packet parsing |
-| `MKNNBAdopter.swift` | Byte/hex conversion helpers used by the frame parsers |
-| `MKNNBSDKDefines.swift` | Status enums, notification names and delegate protocols |
+* When the Bluetooth state of the mobile phone changes, <font color=#FF0000 face="黑体">`mk_nnb_centralManagerStateChanged`</font> will be posted. You can get the status in this way:
 
-## 5. Example app structure
+```swift
+NotificationCenter.default.addObserver(self,
+                                       selector: #selector(centralManagerStateChanged),
+                                       name: .mk_nnb_centralManagerStateChanged,
+                                       object: nil)
 
-| Path | Description |
-| --- | --- |
-| `Functions/ScanPage` | Scanning, pull-down refresh with rotating icon, platform filter and advertising frame list |
-| `Functions/AboutPage` | About page |
-| `Expand/`, `Resources/` | Image helper, keyboard helper and PNG assets |
+@objc private func centralManagerStateChanged() {
+    let status = MKNNBCentralManager.shared.centralStatus()
+    // MKNNBCentralManagerStatus.enable / .unable
+}
+```
 
-`Functions`, `Expand` and `Resources` belong to the example app and are not delivered as part of the SDK.
+You can also check the status directly before starting the scan:
 
-## 6. Notes
+```swift
+if MKNNBCentralManager.shared.centralStatus() != .enable {
+    // Bluetooth is not available
+}
+```
 
-- Scanning must be validated on a real device; the Simulator never reports a Bluetooth peripheral.
-- All parse results and Bluetooth state callbacks are delivered on the main thread.
-- No data is cached by the SDK: every advertising packet is parsed when it is received.
+#### 4. Release the Manager
+
+```swift
+MKNNBCentralManager.sharedDealloc()
+MKNNBCentralManager.shared.removeFromCentralList()
+```
+
+# Change log
+
+* 20261215 first version;
