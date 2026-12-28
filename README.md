@@ -53,8 +53,6 @@ Then add the SDK product to your target:
 
 Or add it via Xcode: **File → Add Packages…**, enter the URL, then select the **MKNanoBeacon** product.
 
-The example app (`MKNanoBeaconApp`) is only a demo of the SDK, it is not part of the package and will never be compiled into your dependencies.
-
 The SDK has a single external dependency, resolved automatically by Swift Package Manager:
 
 ```swift
@@ -141,7 +139,7 @@ Concrete models:
 | `MKNNBSensorInfoBeacon` | `.sensorInfo` | Sensor info frame (temperature, humidity, PIR / door / light sensor status) |
 | `MKNNBNanoBeaconInfoBeacon` | `.nanoBeaconInfo` | NanoBeacon info frame (MAC address, battery, Adv interval, Tx power, sensor status, device name) |
 
-Example:
+Usage:
 
 ```swift
 func mk_nnb_receiveBeacon(_ beaconList: [MKNNBBaseBeacon]) {
