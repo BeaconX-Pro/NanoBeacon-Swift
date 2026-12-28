@@ -32,6 +32,8 @@ func mk_nnb_receiveBeacon(_ beaconList: [MKNNBBaseBeacon]) {
 
 ### Import to Project
 
+This repository is a Swift Package that only delivers the SDK: the package manifest at the repository root exposes a single library product, so adding the dependency loads the SDK and nothing else.
+
 Add the repository as a Swift Package dependency:
 
 ```swift
@@ -41,12 +43,17 @@ Add the repository as a Swift Package dependency:
 Then add the SDK product to your target:
 
 ```swift
-dependencies: [
-    .product(name: "MKNanoBeacon", package: "NanoBeacon-Swift")
-]
+.target(
+    name: "YourApp",
+    dependencies: [
+        .product(name: "MKNanoBeacon", package: "NanoBeacon-Swift")
+    ]
+)
 ```
 
 Or add it via Xcode: **File → Add Packages…**, enter the URL, then select the **MKNanoBeacon** product.
+
+The example app (`MKNanoBeaconApp`) is only a demo of the SDK, it is not part of the package and will never be compiled into your dependencies.
 
 The SDK has a single external dependency, resolved automatically by Swift Package Manager:
 
